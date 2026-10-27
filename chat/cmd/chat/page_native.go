@@ -35,6 +35,12 @@ type link struct {
 	failed string // why the last message could not be sent, shown until the next one
 }
 
+// followSystemTheme takes the system's theme when the app starts. It is not asked again in every
+// frame: on the desktop, asking runs a command.
+func (chat *screen) followSystemTheme() {
+	chat.setDark(window.SystemPrefersDark())
+}
+
 // startLink waits for the person to say where the server is: drawSetup asks.
 func (chat *screen) startLink() {}
 

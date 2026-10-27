@@ -32,6 +32,20 @@ func (chat *screen) startLink() {
 	}))
 }
 
+// darkQuery is the media query that matches while the browser's theme is dark.
+const darkQuery = "(prefers-color-scheme: dark)"
+
+// followSystemTheme takes the browser's theme now, and again each time it changes.
+func (chat *screen) followSystemTheme() {
+	query := js.Global().Call("matchMedia", darkQuery)
+	chat.setDark(query.Get("matches").Bool())
+	query.Call("addEventListener", "change", js.FuncOf(func(_ js.Value, arguments []js.Value) any {
+		chat.setDark(arguments[0].Get("matches").Bool())
+		window.Wake()
+		return nil
+	}))
+}
+
 // drawSetup draws nothing in a page: there is nothing to set up.
 func (chat *screen) drawSetup(*ui.Context) bool { return false }
 

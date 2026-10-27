@@ -4,6 +4,8 @@
 // (built for Android, which asks for the server's address); chat/build.sh builds both.
 //
 // The person's messages are on the right. On a narrow screen, the list and the open chat take turns.
+// It is light or dark as the system is: a page follows the browser's theme as it changes, and an
+// app takes the system's when it starts.
 package main
 
 import (
@@ -37,40 +39,72 @@ type screen struct {
 
 	link link // what this platform needs to reach the server
 
-	design     bubble.Theme  // glass's ground is painted from it
-	ground     *draw2d.Image // painted again only when the page changes size
-	groundSize [2]int
+	light, dark look
+	isDark      bool // the system's theme is dark, so the chat is drawn with the dark look
+
+	ground       *draw2d.Image // painted again only when the page changes size or theme
+	groundSize   [2]int
+	groundIsDark bool
+}
+
+// look is one of the chat's two looks: Bubble's design, which glass's ground is painted from, and
+// Go UI's theme made from it.
+type look struct {
+	design bubble.Theme
+	theme  ui.Theme
 }
 
 func main() {
-	design, err := chatDesign()
+	light, err := chatLook(bubble.ModeLight)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "chat:", err)
 		os.Exit(1)
 	}
-	theme := goui.Theme(design)
-	chat := &screen{design: design, showingList: true}
+	dark, err := chatLook(bubble.ModeDark)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "chat:", err)
+		os.Exit(1)
+	}
+	chat := &screen{light: light, dark: dark, showingList: true}
+	chat.followSystemTheme()
 	chat.startLink()
 	options := window.Options{Title: "LLM-CP chat", Canvas: "view"}
-	err = window.Run(options, func(context *ui.Context) {
-		context.Theme = theme
-		chat.draw(context)
-	})
+	err = window.Run(options, chat.draw)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "chat:", err)
 		os.Exit(1)
 	}
 }
 
-// chatDesign is Bubble 4's paper style in the dark, with the glass finish and LLM-CP's accent.
-func chatDesign() (bubble.Theme, error) {
+// chatLook is Bubble 4's paper style, light or dark, with the glass finish and LLM-CP's accent.
+func chatLook(mode bubble.Mode) (look, error) {
 	colour, err := bubble.ParseColor(accent)
 	if err != nil {
-		return bubble.Theme{}, err
+		return look{}, err
 	}
-	return bubble.NewTheme(bubble.Options{
-		Style: bubble.StylePaper, Mode: bubble.ModeDark, Density: bubble.DensityComfortable, Accent: colour, Glass: true,
+	design, err := bubble.NewTheme(bubble.Options{
+		Style: bubble.StylePaper, Mode: mode, Density: bubble.DensityComfortable, Accent: colour, Glass: true,
 	})
+	if err != nil {
+		return look{}, err
+	}
+	return look{design: design, theme: goui.Theme(design)}, nil
+}
+
+// currentLook is the look of the system's theme. The caller holds the mutex.
+func (chat *screen) currentLook() look {
+	if chat.isDark {
+		return chat.dark
+	}
+	return chat.light
+}
+
+// setDark draws the chat with the dark look, or the light one, from the next frame on. It asks for
+// no frame: before the window runs, the desktop's cannot be woken.
+func (chat *screen) setDark(dark bool) {
+	chat.mutex.Lock()
+	chat.isDark = dark
+	chat.mutex.Unlock()
 }
 
 // receive adds a message from the server and asks for a frame to show it.

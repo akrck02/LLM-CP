@@ -3,14 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#121316">
+<meta name="theme-color" content="#E6E3DC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
 <title>LLM-CP chat</title>
 <!-- The page of llmcp-chat. chat.wasm (cmd/chat-web) draws the chats on the canvas with Go UI.
      The bar to write is a plain form under it, because Go UI cannot yet open a phone's on-screen
      keyboard in a browser; the Go program shows it, and says which chat it writes to. -->
 <style>
-  :root { color-scheme: dark; --ground: #121316; --pane: rgba(255, 255, 255, 0.06); --line: rgba(255, 255, 255, 0.10);
-          --ink: #eceef0; --ink-soft: #9aa3ad; --accent: #00897B; --radius: 18px; }
+  /* Light or dark as the system is, like the canvas above (Bubble 4's paper colours). */
+  :root { color-scheme: light dark; --ground: #E6E3DC; --pane: #F4F2EF; --line: #D1CFC9;
+          --ink: #1C1F24; --ink-soft: #4A4F57; --accent: #00897B; --radius: 18px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ground: #121316; --pane: rgba(255, 255, 255, 0.06); --line: rgba(255, 255, 255, 0.10);
+            --ink: #eceef0; --ink-soft: #9aa3ad; }
+  }
   html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; }
   body { display: flex; flex-direction: column; height: 100dvh; font: 16px system-ui, sans-serif; color: var(--ink); }
   canvas { display: block; width: 100%; flex: 1; min-height: 0; }

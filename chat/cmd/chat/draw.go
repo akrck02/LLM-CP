@@ -48,6 +48,7 @@ func colourOf(name string) draw2d.Color {
 func (chat *screen) draw(context *ui.Context) {
 	chat.mutex.Lock()
 	defer chat.mutex.Unlock()
+	context.Theme = chat.currentLook().theme
 	width, height := context.Size()
 	context.Image(chat.groundFor(int(width), int(height)), ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, 0)
 	narrow := width < narrowWidth
@@ -73,12 +74,13 @@ func (chat *screen) draw(context *ui.Context) {
 	chat.afterFrame(narrow)
 }
 
-// groundFor is glass's ground at the page's size, painted again only when the size changes.
+// groundFor is glass's ground at the page's size, painted again only when the size or the
+// system's theme changes.
 func (chat *screen) groundFor(width, height int) *draw2d.Image {
 	size := [2]int{max(width, 1), max(height, 1)}
-	if chat.ground == nil || size != chat.groundSize {
-		chat.ground = draw2d.NewImage(goui.Ground(chat.design, size[0], size[1]))
-		chat.groundSize = size
+	if chat.ground == nil || size != chat.groundSize || chat.isDark != chat.groundIsDark {
+		chat.ground = draw2d.NewImage(goui.Ground(chat.currentLook().design, size[0], size[1]))
+		chat.groundSize, chat.groundIsDark = size, chat.isDark
 	}
 	return chat.ground
 }
