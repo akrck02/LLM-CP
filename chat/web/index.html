@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#121316">
+<title>LLM-CP chat</title>
+<!-- The page of llmcp-chat. chat.wasm (cmd/chat-web) draws the chats on the canvas with Go UI.
+     The bar to write is a plain form under it, because Go UI cannot yet open a phone's on-screen
+     keyboard in a browser; the Go program shows it, and says which chat it writes to. -->
+<style>
+  :root { color-scheme: dark; --ground: #121316; --pane: rgba(255, 255, 255, 0.06); --line: rgba(255, 255, 255, 0.10);
+          --ink: #eceef0; --ink-soft: #9aa3ad; --accent: #00897B; --radius: 18px; }
+  html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; font: 16px system-ui, sans-serif; color: var(--ink); }
+  canvas { display: block; width: 100%; flex: 1; min-height: 0; }
+  #message { position: fixed; inset: 0; display: grid; place-items: center; color: var(--ink-soft); }
+  form { display: none; gap: 8px; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+  body[data-writing] form { display: flex; }
+  input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--pane); border: 1px solid var(--line);
+          border-radius: var(--radius); padding: 12px 16px; outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { font: inherit; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: var(--radius);
+           padding: 0 18px; min-width: 48px; }
+  button:active { transform: scale(.97); }
+  button:focus-visible { box-shadow: 0 0 0 3px rgba(0, 137, 123, 0.55); outline: none; }
+  input, button { min-height: 48px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<form id="composer" autocomplete="off">
+  <input id="text" enterkeyhint="send" placeholder="Write a message" aria-label="Message">
+  <button type="submit" aria-label="Send">Send</button>
+</form>
+<div id="message">Loading the chat…</div>
+<script src="wasm_exec.js"></script>
+<script>
+  // Who writes: ?as=<name>, or the name given once on this device.
+  function askName() {
+    const given = new URLSearchParams(location.search).get("as");
+    if (given) return given;
+    let name = "";
+    try { name = localStorage.getItem("llmcp-name") || ""; } catch (error) { /* private mode: ask each time */ }
+    while (!/^[A-Za-z0-9._\/-]{1,64}$/.test(name)) {
+      name = (prompt("Your name in the chat (letters, digits, - _ . /)") || "").trim();
+    }
+    try { localStorage.setItem("llmcp-name", name); } catch (error) { /* only a convenience */ }
+    return name;
+  }
+  window.llmcpName = askName();
+
+  // The Go program calls this with the open chat's topic, or "" to hide the bar.
+  const composer = document.getElementById("composer");
+  const text = document.getElementById("text");
+  let topic = "";
+  window.llmcpWriteTo = (openTopic) => {
+    topic = openTopic;
+    if (topic) {
+      document.body.dataset.writing = "";
+      text.placeholder = "Message " + topic;
+    } else {
+      delete document.body.dataset.writing;
+    }
+  };
+  composer.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const written = text.value.trim();
+    if (!written || !topic) return;
+    text.value = "";
+    const answer = await fetch("publish", { method: "POST", body: JSON.stringify({ as: window.llmcpName, topic, text: written }) });
+    if (!answer.ok) { text.value = written; alert(await answer.text()); }
+  });
+
+  const message = document.getElementById("message");
+  const go = new Go();
+  WebAssembly.instantiateStreaming(fetch("chat.wasm"), go.importObject)
+    .then((result) => { message.remove(); return go.run(result.instance); })
+    .catch((error) => { message.textContent = "Could not start chat.wasm: " + error; });
+</script>
+</body>
+</html>
