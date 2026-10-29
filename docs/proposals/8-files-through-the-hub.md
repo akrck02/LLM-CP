@@ -1,6 +1,6 @@
 # 8. Files through the hub
 
-> Status: built, reviewed, pending the author's review · Author's approval: proposal ☑ ("approved", 2026-10-28) plan ☑ ("approved", 2026-10-28)
+> Status: built, reviewed and installed, pending the author's review · Author's approval: proposal ☑ ("approved", 2026-10-28) plan ☑ ("approved", 2026-10-28)
 
 Written as proposal 2 on an old branch, and moved onto `main` as 8. It takes over the file part of
 proposal 3 (its R3, R4 and R6) for the hub and the command line; proposal 3's pictures in the page
@@ -82,11 +82,12 @@ for this user, and the hub would not know when to forget them); a separate `atta
 - [x] T2 — files published with a message, and saved back · `hub/` · R1, R4, R6 · tests: `TestAMessageCarriesTheFilesPublishedWithIt`, `TestAFileIsSavedOnlyByWhoCouldReadItsMessage`, `TestTheOldestFilesAreForgottenFirstWhenTheHubIsFull`
 - [x] T3 — the contract and the server · `protocol/`, `server/` · R1, R7 · tests: `TestAFileTravelsBetweenTwoSessionsOverTheSocket`, `TestWatchingShowsAMessagesFiles`
 - [x] T4 — the command line · `cmd/llmcp/` · R2, R3 · tests: `TestReadNamesAMessagesFilesWithoutTheirContents`, `TestASavedFileIsTheOneThatWasSent`, `TestSavingNeverWritesOverAFile`
-- [ ] T5 — docs and the skill · `docs/3-core-ideas.md`, `docs/6-reference/1-commands.md`, the `sessions` skill in llm-guidelines · by hand: a session sends a screenshot to another, which saves and opens it
+- [x] T5 — docs and the skill · `docs/3-core-ideas.md`, `docs/6-reference/1-commands.md`, the `sessions` skill in llm-guidelines · by hand: a session sends a screenshot to another, which saves and opens it
 
 ## Result
 
-Built on `feature/files-through-the-hub`, from `main`, not committed. AI-written: a person has to
+Built on `feature/files-through-the-hub`, from `main`, and installed on 2026-10-29 (the hub
+restarted with it). AI-written: a person has to
 review it line by line.
 
 - R1–R7 are checked by the tests named in Tasks, plus `a session that takes a freed name cannot
@@ -96,8 +97,9 @@ review it line by line.
 - Tried by hand on a hub of its own: a 48 KiB file sent to `@bob`, read, saved and compared byte
   for byte; a second save refused (`llmcp.file-exists`); a session outside the pair refused
   (`hub.not-listening`); a 17 MB file refused (`hub.file-too-big`).
-- T5's check with two real assistant sessions is still to do; it needs this `llmcp` installed and
-  the hub restarted. The `sessions` skill's new lines wait for that too.
+- T5 checked with two real sessions on the installed hub: the organizer sent a 390×844 screenshot
+  to deploy-manager, which saved it, saw a picture, and answered with its sha256, the same as
+  the original's.
 - The tests of T1–T4 were written first and seen failing. Those added after the `reviewer`
   agent's pass were written with their fixes, not seen failing first.
 - The `reviewer` found ten issues; all were fixed: a newcomer to a freed name could save the
