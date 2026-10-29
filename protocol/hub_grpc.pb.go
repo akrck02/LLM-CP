@@ -41,6 +41,7 @@ const (
 	Hub_Typing_FullMethodName       = "/llmcp.Hub/Typing"
 	Hub_Declare_FullMethodName      = "/llmcp.Hub/Declare"
 	Hub_RemoveTopic_FullMethodName  = "/llmcp.Hub/RemoveTopic"
+	Hub_Save_FullMethodName         = "/llmcp.Hub/Save"
 )
 
 // HubClient is the client API for Hub service.
@@ -86,6 +87,8 @@ type HubClient interface {
 	Declare(ctx context.Context, in *KindRequest, opts ...grpc.CallOption) (*Done, error)
 	// RemoveTopic deletes a topic: its messages, its kind and every place in it.
 	RemoveTopic(ctx context.Context, in *TopicRequest, opts ...grpc.CallOption) (*Done, error)
+	// Save gives a file a message carried, to a session that sent it or listens to its topic.
+	Save(ctx context.Context, in *FileRequest, opts ...grpc.CallOption) (*FileContent, error)
 }
 
 type hubClient struct {
@@ -285,6 +288,16 @@ func (c *hubClient) RemoveTopic(ctx context.Context, in *TopicRequest, opts ...g
 	return out, nil
 }
 
+func (c *hubClient) Save(ctx context.Context, in *FileRequest, opts ...grpc.CallOption) (*FileContent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FileContent)
+	err := c.cc.Invoke(ctx, Hub_Save_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HubServer is the server API for Hub service.
 // All implementations must embed UnimplementedHubServer
 // for forward compatibility.
@@ -328,6 +341,8 @@ type HubServer interface {
 	Declare(context.Context, *KindRequest) (*Done, error)
 	// RemoveTopic deletes a topic: its messages, its kind and every place in it.
 	RemoveTopic(context.Context, *TopicRequest) (*Done, error)
+	// Save gives a file a message carried, to a session that sent it or listens to its topic.
+	Save(context.Context, *FileRequest) (*FileContent, error)
 	mustEmbedUnimplementedHubServer()
 }
 
@@ -391,6 +406,9 @@ func (UnimplementedHubServer) Declare(context.Context, *KindRequest) (*Done, err
 }
 func (UnimplementedHubServer) RemoveTopic(context.Context, *TopicRequest) (*Done, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveTopic not implemented")
+}
+func (UnimplementedHubServer) Save(context.Context, *FileRequest) (*FileContent, error) {
+	return nil, status.Error(codes.Unimplemented, "method Save not implemented")
 }
 func (UnimplementedHubServer) mustEmbedUnimplementedHubServer() {}
 func (UnimplementedHubServer) testEmbeddedByValue()             {}
@@ -730,6 +748,24 @@ func _Hub_RemoveTopic_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Hub_Save_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HubServer).Save(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Hub_Save_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HubServer).Save(ctx, req.(*FileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Hub_ServiceDesc is the grpc.ServiceDesc for Hub service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -804,6 +840,10 @@ var Hub_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveTopic",
 			Handler:    _Hub_RemoveTopic_Handler,
+		},
+		{
+			MethodName: "Save",
+			Handler:    _Hub_Save_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

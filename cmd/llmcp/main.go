@@ -18,8 +18,10 @@ const usage = `llmcp: sessions on one machine talk through topics.
   llmcp sessions                    who has joined, and the topics each one listens to
   llmcp listen <topic> [--past]     listen to a topic; --past also reads what it already holds
   llmcp unlisten <topic>            stop listening to a topic
-  llmcp publish <topic> <text…>     publish a message; text "-" or none reads stdin
+  llmcp publish <topic> <text…>     publish a message; text "-" or none reads stdin;
+                                    --file <path> (again for more) sends files with it
   llmcp read [--wait <seconds>]     read your waiting messages, waiting for one if asked
+  llmcp save <number> [--to <dir>]  save a file a message carried, never over another
   llmcp group create <name> --theme "<text>" --members alice,bob
                                     make a group: its members listen to it, only they publish
   llmcp group add|remove <name> <member>

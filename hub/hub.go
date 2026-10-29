@@ -12,13 +12,15 @@ import (
 	"github.com/akrck02/LLM-CP/internal/failure"
 )
 
-// Message is one text published to a topic. Numbers grow in publish order across all topics.
+// Message is one text published to a topic, with the files it carries, if any. Numbers grow in
+// publish order across all topics.
 type Message struct {
 	Number    uint64
 	Topic     string
 	From      string
 	Text      string
 	Published time.Time
+	Files     []File
 }
 
 // Mode is how a session starts listening to a topic.
@@ -50,6 +52,11 @@ type Hub struct {
 	kinds        map[string]Kind // the declared topics; the others are conversations
 	watchers     []*Watcher
 	keepPath     string // the file of the declared topics and groups; "" keeps nothing
+	files        map[uint64]storedFile
+	fileOrder    []uint64 // the files held, oldest first
+	fileBytes    int      // what the files held weigh together
+	fileRoom     int      // what they may weigh: MaximumHeldFileBytes outside tests
+	filesMade    uint64   // how many files were ever published: the last one's number
 }
 
 // session is a joined session: when it was last heard of, and how far it has read each topic.
@@ -72,6 +79,8 @@ func New(silenceLimit time.Duration, now func() time.Time) *Hub {
 		kinds:        map[string]Kind{},
 		silenceLimit: silenceLimit,
 		now:          now,
+		files:        map[uint64]storedFile{},
+		fileRoom:     MaximumHeldFileBytes,
 	}
 }
 
@@ -111,11 +120,12 @@ func (hub *Hub) Leave(name string) error {
 	return nil
 }
 
-// forget removes a session and its own topic, so whoever takes the name next starts with an
-// empty inbox. The caller holds the mutex.
+// forget removes a session and its own topic with the files sent there, so whoever takes the
+// name next starts with an empty inbox. The caller holds the mutex.
 func (hub *Hub) forget(name string) {
 	delete(hub.sessions, name)
 	delete(hub.topics, OwnTopic(name))
+	hub.forgetFilesOf(OwnTopic(name))
 }
 
 // Sessions lists the sessions joined right now, by name, with the topics each one listens to.
@@ -177,13 +187,16 @@ func (hub *Hub) Unlisten(name, topic string) error {
 
 // Publish adds a message to a topic, where it waits for every session listening to it. A message
 // to another session's '@name' goes to their pair (see PairOf), made with the first message; the
-// message it returns says where it went.
-func (hub *Hub) Publish(from, topic, text string) (Message, error) {
+// message it returns says where it went. Files go with it; if one is refused, the whole message is.
+func (hub *Hub) Publish(from, topic, text string, attachments ...Attachment) (Message, error) {
 	if !validTopic(topic) {
 		return Message{}, failure.Wrap(InvalidName, topic, nil)
 	}
 	if strings.TrimSpace(text) == "" {
 		return Message{}, EmptyMessage
+	}
+	if err := checkAttachments(attachments); err != nil {
+		return Message{}, err
 	}
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
@@ -196,6 +209,9 @@ func (hub *Hub) Publish(from, topic, text string) (Message, error) {
 		return Message{}, err
 	}
 	newPublisher := false
+	if hub.kindOf(topic) == Metrics && len(attachments) > 0 {
+		return Message{}, failure.Wrap(NoFilesOnMetrics, topic, nil)
+	}
 	if hub.kindOf(topic) == Metrics {
 		if text, err = asPoint(text, hub.now()); err != nil {
 			return Message{}, err
@@ -206,7 +222,8 @@ func (hub *Hub) Publish(from, topic, text string) (Message, error) {
 	typed := !sender.typingUntil.IsZero() || newPublisher
 	sender.typingUntil = time.Time{} // the answer is out
 	hub.published++
-	message := Message{Number: hub.published, Topic: topic, From: from, Text: text, Published: hub.now()}
+	message := Message{Number: hub.published, Topic: topic, From: from, Text: text, Published: hub.now(),
+		Files: hub.keepFiles(topic, sender, attachments)}
 	hub.topics[topic] = append(hub.topics[topic], message)
 	hub.wakeListeners(topic, from)
 	hub.tellWatchers(message)

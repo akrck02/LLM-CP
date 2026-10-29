@@ -43,6 +43,7 @@ var clientCommands = map[string]func(call) error{
 	"typing":   typing,
 	"topic":    topic,
 	"metric":   metric,
+	"save":     save,
 }
 
 // run carries out the command named first among the arguments, the options being anywhere.
@@ -171,7 +172,8 @@ func unlisten(sent call) error {
 	return sent.answer.done("not listening to " + topic)
 }
 
-// publish sends the text in the arguments, or on stdin when it is "-" or missing.
+// publish sends the text in the arguments, or on stdin when it is "-" or missing, with the files
+// given with --file.
 func publish(sent call) error {
 	if err := sent.given.requireArguments(1); err != nil {
 		return err
@@ -185,7 +187,11 @@ func publish(sent call) error {
 		}
 		text = strings.TrimRight(string(read), "\n")
 	}
-	asked := &protocol.PublishRequest{Session: sent.session, Topic: topic, Text: text}
+	attachments, err := attachmentsOf(sent.given.files)
+	if err != nil {
+		return err
+	}
+	asked := &protocol.PublishRequest{Session: sent.session, Topic: topic, Text: text, Attachments: attachments}
 	message, err := sent.client.Publish(sent.request, asked)
 	if err != nil {
 		return err

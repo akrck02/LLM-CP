@@ -28,6 +28,8 @@ type options struct {
 	title       string   // metric: the name as people read it
 	keep        string   // hub: the file of the declared topics and groups
 	labels      []string // metric, each key=value
+	files       []string // publish, each given with --file
+	folder      string   // save: where it writes
 	arguments   []string // what is left once the flags are taken out
 }
 
@@ -63,6 +65,11 @@ func parseOptions(arguments []string) (parsed options, err error) {
 	flags.StringVar(&parsed.unit, "unit", "", "")
 	flags.StringVar(&parsed.title, "title", "", "")
 	flags.StringVar(&parsed.keep, "keep", defaultKeepPath(), "")
+	flags.StringVar(&parsed.folder, "to", ".", "")
+	flags.Func("file", "", func(path string) error {
+		parsed.files = append(parsed.files, path)
+		return nil
+	})
 	flags.Func("label", "", func(label string) error {
 		parsed.labels = append(parsed.labels, label)
 		return nil

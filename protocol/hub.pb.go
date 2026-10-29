@@ -862,10 +862,12 @@ func (x *ListenRequest) GetPast() bool {
 }
 
 type PublishRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Session       string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
-	Topic         string                 `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
-	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Session string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Topic   string                 `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
+	Text    string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// attachments are files published with the message.
+	Attachments   []*Attachment `protobuf:"bytes,4,rep,name=attachments,proto3" json:"attachments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -921,6 +923,232 @@ func (x *PublishRequest) GetText() string {
 	return ""
 }
 
+func (x *PublishRequest) GetAttachments() []*Attachment {
+	if x != nil {
+		return x.Attachments
+	}
+	return nil
+}
+
+// Attachment is a file going out with a message.
+type Attachment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Attachment) Reset() {
+	*x = Attachment{}
+	mi := &file_hub_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Attachment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Attachment) ProtoMessage() {}
+
+func (x *Attachment) ProtoReflect() protoreflect.Message {
+	mi := &file_hub_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Attachment.ProtoReflect.Descriptor instead.
+func (*Attachment) Descriptor() ([]byte, []int) {
+	return file_hub_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *Attachment) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Attachment) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+// File is what a message says of a file it carries: the number to save it by, its name and its
+// size in bytes.
+type File struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Number        uint64                 `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Size          uint64                 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *File) Reset() {
+	*x = File{}
+	mi := &file_hub_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *File) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*File) ProtoMessage() {}
+
+func (x *File) ProtoReflect() protoreflect.Message {
+	mi := &file_hub_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use File.ProtoReflect.Descriptor instead.
+func (*File) Descriptor() ([]byte, []int) {
+	return file_hub_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *File) GetNumber() uint64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *File) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *File) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type FileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Number        uint64                 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileRequest) Reset() {
+	*x = FileRequest{}
+	mi := &file_hub_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileRequest) ProtoMessage() {}
+
+func (x *FileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hub_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileRequest.ProtoReflect.Descriptor instead.
+func (*FileRequest) Descriptor() ([]byte, []int) {
+	return file_hub_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *FileRequest) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
+}
+
+func (x *FileRequest) GetNumber() uint64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+type FileContent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileContent) Reset() {
+	*x = FileContent{}
+	mi := &file_hub_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileContent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileContent) ProtoMessage() {}
+
+func (x *FileContent) ProtoReflect() protoreflect.Message {
+	mi := &file_hub_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileContent.ProtoReflect.Descriptor instead.
+func (*FileContent) Descriptor() ([]byte, []int) {
+	return file_hub_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *FileContent) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FileContent) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
 type ReadRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Session string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
@@ -932,7 +1160,7 @@ type ReadRequest struct {
 
 func (x *ReadRequest) Reset() {
 	*x = ReadRequest{}
-	mi := &file_hub_proto_msgTypes[15]
+	mi := &file_hub_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -944,7 +1172,7 @@ func (x *ReadRequest) String() string {
 func (*ReadRequest) ProtoMessage() {}
 
 func (x *ReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[15]
+	mi := &file_hub_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -957,7 +1185,7 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRequest.ProtoReflect.Descriptor instead.
 func (*ReadRequest) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{15}
+	return file_hub_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ReadRequest) GetSession() string {
@@ -982,7 +1210,7 @@ type Done struct {
 
 func (x *Done) Reset() {
 	*x = Done{}
-	mi := &file_hub_proto_msgTypes[16]
+	mi := &file_hub_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -994,7 +1222,7 @@ func (x *Done) String() string {
 func (*Done) ProtoMessage() {}
 
 func (x *Done) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[16]
+	mi := &file_hub_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1007,7 +1235,7 @@ func (x *Done) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Done.ProtoReflect.Descriptor instead.
 func (*Done) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{16}
+	return file_hub_proto_rawDescGZIP(), []int{20}
 }
 
 type Session struct {
@@ -1020,7 +1248,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_hub_proto_msgTypes[17]
+	mi := &file_hub_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1032,7 +1260,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[17]
+	mi := &file_hub_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1045,7 +1273,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{17}
+	return file_hub_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Session) GetName() string {
@@ -1071,7 +1299,7 @@ type SessionList struct {
 
 func (x *SessionList) Reset() {
 	*x = SessionList{}
-	mi := &file_hub_proto_msgTypes[18]
+	mi := &file_hub_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1083,7 +1311,7 @@ func (x *SessionList) String() string {
 func (*SessionList) ProtoMessage() {}
 
 func (x *SessionList) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[18]
+	mi := &file_hub_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1096,7 +1324,7 @@ func (x *SessionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionList.ProtoReflect.Descriptor instead.
 func (*SessionList) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{18}
+	return file_hub_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SessionList) GetSessions() []*Session {
@@ -1113,14 +1341,15 @@ type Message struct {
 	From   string                 `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
 	Text   string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	// published is in Unix seconds.
-	Published     int64 `protobuf:"varint,5,opt,name=published,proto3" json:"published,omitempty"`
+	Published     int64   `protobuf:"varint,5,opt,name=published,proto3" json:"published,omitempty"`
+	Files         []*File `protobuf:"bytes,6,rep,name=files,proto3" json:"files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_hub_proto_msgTypes[19]
+	mi := &file_hub_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1132,7 +1361,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[19]
+	mi := &file_hub_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1145,7 +1374,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{19}
+	return file_hub_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Message) GetNumber() uint64 {
@@ -1183,6 +1412,13 @@ func (x *Message) GetPublished() int64 {
 	return 0
 }
 
+func (x *Message) GetFiles() []*File {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
 type MessageList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*Message             `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
@@ -1192,7 +1428,7 @@ type MessageList struct {
 
 func (x *MessageList) Reset() {
 	*x = MessageList{}
-	mi := &file_hub_proto_msgTypes[20]
+	mi := &file_hub_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1204,7 +1440,7 @@ func (x *MessageList) String() string {
 func (*MessageList) ProtoMessage() {}
 
 func (x *MessageList) ProtoReflect() protoreflect.Message {
-	mi := &file_hub_proto_msgTypes[20]
+	mi := &file_hub_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1217,7 +1453,7 @@ func (x *MessageList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageList.ProtoReflect.Descriptor instead.
 func (*MessageList) Descriptor() ([]byte, []int) {
-	return file_hub_proto_rawDescGZIP(), []int{20}
+	return file_hub_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MessageList) GetMessages() []*Message {
@@ -1285,11 +1521,26 @@ const file_hub_proto_rawDesc = "" +
 	"\rListenRequest\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x14\n" +
 	"\x05topic\x18\x02 \x01(\tR\x05topic\x12\x12\n" +
-	"\x04past\x18\x03 \x01(\bR\x04past\"T\n" +
+	"\x04past\x18\x03 \x01(\bR\x04past\"\x89\x01\n" +
 	"\x0ePublishRequest\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x14\n" +
 	"\x05topic\x18\x02 \x01(\tR\x05topic\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"J\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x123\n" +
+	"\vattachments\x18\x04 \x03(\v2\x11.llmcp.AttachmentR\vattachments\":\n" +
+	"\n" +
+	"Attachment\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\"F\n" +
+	"\x04File\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\x04R\x06number\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04size\x18\x03 \x01(\x04R\x04size\"?\n" +
+	"\vFileRequest\x12\x18\n" +
+	"\asession\x18\x01 \x01(\tR\asession\x12\x16\n" +
+	"\x06number\x18\x02 \x01(\x04R\x06number\";\n" +
+	"\vFileContent\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\"J\n" +
 	"\vReadRequest\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12!\n" +
 	"\fwait_seconds\x18\x02 \x01(\rR\vwaitSeconds\"\x06\n" +
@@ -1298,15 +1549,16 @@ const file_hub_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06topics\x18\x02 \x03(\tR\x06topics\"9\n" +
 	"\vSessionList\x12*\n" +
-	"\bsessions\x18\x01 \x03(\v2\x0e.llmcp.SessionR\bsessions\"}\n" +
+	"\bsessions\x18\x01 \x03(\v2\x0e.llmcp.SessionR\bsessions\"\xa0\x01\n" +
 	"\aMessage\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x04R\x06number\x12\x14\n" +
 	"\x05topic\x18\x02 \x01(\tR\x05topic\x12\x12\n" +
 	"\x04from\x18\x03 \x01(\tR\x04from\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12\x1c\n" +
-	"\tpublished\x18\x05 \x01(\x03R\tpublished\"9\n" +
+	"\tpublished\x18\x05 \x01(\x03R\tpublished\x12!\n" +
+	"\x05files\x18\x06 \x03(\v2\v.llmcp.FileR\x05files\"9\n" +
 	"\vMessageList\x12*\n" +
-	"\bmessages\x18\x01 \x03(\v2\x0e.llmcp.MessageR\bmessages2\xdc\x06\n" +
+	"\bmessages\x18\x01 \x03(\v2\x0e.llmcp.MessageR\bmessages2\x8c\a\n" +
 	"\x03Hub\x12*\n" +
 	"\x04Join\x12\x15.llmcp.SessionRequest\x1a\v.llmcp.Done\x12+\n" +
 	"\x05Leave\x12\x15.llmcp.SessionRequest\x1a\v.llmcp.Done\x125\n" +
@@ -1325,7 +1577,8 @@ const file_hub_proto_rawDesc = "" +
 	"\aRestore\x12\x13.llmcp.TopicRequest\x1a\v.llmcp.Done\x12+\n" +
 	"\x06Typing\x12\x14.llmcp.TypingRequest\x1a\v.llmcp.Done\x12*\n" +
 	"\aDeclare\x12\x12.llmcp.KindRequest\x1a\v.llmcp.Done\x12/\n" +
-	"\vRemoveTopic\x12\x13.llmcp.TopicRequest\x1a\v.llmcp.DoneB$Z\"github.com/akrck02/LLM-CP/protocolb\x06proto3"
+	"\vRemoveTopic\x12\x13.llmcp.TopicRequest\x1a\v.llmcp.Done\x12.\n" +
+	"\x04Save\x12\x12.llmcp.FileRequest\x1a\x12.llmcp.FileContentB$Z\"github.com/akrck02/LLM-CP/protocolb\x06proto3"
 
 var (
 	file_hub_proto_rawDescOnce sync.Once
@@ -1339,7 +1592,7 @@ func file_hub_proto_rawDescGZIP() []byte {
 	return file_hub_proto_rawDescData
 }
 
-var file_hub_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_hub_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_hub_proto_goTypes = []any{
 	(*KindRequest)(nil),    // 0: llmcp.KindRequest
 	(*TopicKind)(nil),      // 1: llmcp.TopicKind
@@ -1356,63 +1609,71 @@ var file_hub_proto_goTypes = []any{
 	(*TopicRequest)(nil),   // 12: llmcp.TopicRequest
 	(*ListenRequest)(nil),  // 13: llmcp.ListenRequest
 	(*PublishRequest)(nil), // 14: llmcp.PublishRequest
-	(*ReadRequest)(nil),    // 15: llmcp.ReadRequest
-	(*Done)(nil),           // 16: llmcp.Done
-	(*Session)(nil),        // 17: llmcp.Session
-	(*SessionList)(nil),    // 18: llmcp.SessionList
-	(*Message)(nil),        // 19: llmcp.Message
-	(*MessageList)(nil),    // 20: llmcp.MessageList
+	(*Attachment)(nil),     // 15: llmcp.Attachment
+	(*File)(nil),           // 16: llmcp.File
+	(*FileRequest)(nil),    // 17: llmcp.FileRequest
+	(*FileContent)(nil),    // 18: llmcp.FileContent
+	(*ReadRequest)(nil),    // 19: llmcp.ReadRequest
+	(*Done)(nil),           // 20: llmcp.Done
+	(*Session)(nil),        // 21: llmcp.Session
+	(*SessionList)(nil),    // 22: llmcp.SessionList
+	(*Message)(nil),        // 23: llmcp.Message
+	(*MessageList)(nil),    // 24: llmcp.MessageList
 }
 var file_hub_proto_depIdxs = []int32{
 	5,  // 0: llmcp.GroupList.groups:type_name -> llmcp.Group
 	7,  // 1: llmcp.State.contacts:type_name -> llmcp.Contact
 	5,  // 2: llmcp.State.groups:type_name -> llmcp.Group
 	1,  // 3: llmcp.State.kinds:type_name -> llmcp.TopicKind
-	19, // 4: llmcp.Event.message:type_name -> llmcp.Message
+	23, // 4: llmcp.Event.message:type_name -> llmcp.Message
 	8,  // 5: llmcp.Event.state:type_name -> llmcp.State
-	17, // 6: llmcp.SessionList.sessions:type_name -> llmcp.Session
-	19, // 7: llmcp.MessageList.messages:type_name -> llmcp.Message
-	11, // 8: llmcp.Hub.Join:input_type -> llmcp.SessionRequest
-	11, // 9: llmcp.Hub.Leave:input_type -> llmcp.SessionRequest
-	11, // 10: llmcp.Hub.Sessions:input_type -> llmcp.SessionRequest
-	13, // 11: llmcp.Hub.Listen:input_type -> llmcp.ListenRequest
-	12, // 12: llmcp.Hub.Unlisten:input_type -> llmcp.TopicRequest
-	14, // 13: llmcp.Hub.Publish:input_type -> llmcp.PublishRequest
-	15, // 14: llmcp.Hub.Read:input_type -> llmcp.ReadRequest
-	10, // 15: llmcp.Hub.Watch:input_type -> llmcp.WatchRequest
-	2,  // 16: llmcp.Hub.CreateGroup:input_type -> llmcp.GroupRequest
-	3,  // 17: llmcp.Hub.AddMember:input_type -> llmcp.MemberRequest
-	3,  // 18: llmcp.Hub.RemoveMember:input_type -> llmcp.MemberRequest
-	12, // 19: llmcp.Hub.RemoveGroup:input_type -> llmcp.TopicRequest
-	11, // 20: llmcp.Hub.Groups:input_type -> llmcp.SessionRequest
-	12, // 21: llmcp.Hub.Archive:input_type -> llmcp.TopicRequest
-	12, // 22: llmcp.Hub.Restore:input_type -> llmcp.TopicRequest
-	4,  // 23: llmcp.Hub.Typing:input_type -> llmcp.TypingRequest
-	0,  // 24: llmcp.Hub.Declare:input_type -> llmcp.KindRequest
-	12, // 25: llmcp.Hub.RemoveTopic:input_type -> llmcp.TopicRequest
-	16, // 26: llmcp.Hub.Join:output_type -> llmcp.Done
-	16, // 27: llmcp.Hub.Leave:output_type -> llmcp.Done
-	18, // 28: llmcp.Hub.Sessions:output_type -> llmcp.SessionList
-	16, // 29: llmcp.Hub.Listen:output_type -> llmcp.Done
-	16, // 30: llmcp.Hub.Unlisten:output_type -> llmcp.Done
-	19, // 31: llmcp.Hub.Publish:output_type -> llmcp.Message
-	20, // 32: llmcp.Hub.Read:output_type -> llmcp.MessageList
-	9,  // 33: llmcp.Hub.Watch:output_type -> llmcp.Event
-	16, // 34: llmcp.Hub.CreateGroup:output_type -> llmcp.Done
-	16, // 35: llmcp.Hub.AddMember:output_type -> llmcp.Done
-	16, // 36: llmcp.Hub.RemoveMember:output_type -> llmcp.Done
-	16, // 37: llmcp.Hub.RemoveGroup:output_type -> llmcp.Done
-	6,  // 38: llmcp.Hub.Groups:output_type -> llmcp.GroupList
-	16, // 39: llmcp.Hub.Archive:output_type -> llmcp.Done
-	16, // 40: llmcp.Hub.Restore:output_type -> llmcp.Done
-	16, // 41: llmcp.Hub.Typing:output_type -> llmcp.Done
-	16, // 42: llmcp.Hub.Declare:output_type -> llmcp.Done
-	16, // 43: llmcp.Hub.RemoveTopic:output_type -> llmcp.Done
-	26, // [26:44] is the sub-list for method output_type
-	8,  // [8:26] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	15, // 6: llmcp.PublishRequest.attachments:type_name -> llmcp.Attachment
+	21, // 7: llmcp.SessionList.sessions:type_name -> llmcp.Session
+	16, // 8: llmcp.Message.files:type_name -> llmcp.File
+	23, // 9: llmcp.MessageList.messages:type_name -> llmcp.Message
+	11, // 10: llmcp.Hub.Join:input_type -> llmcp.SessionRequest
+	11, // 11: llmcp.Hub.Leave:input_type -> llmcp.SessionRequest
+	11, // 12: llmcp.Hub.Sessions:input_type -> llmcp.SessionRequest
+	13, // 13: llmcp.Hub.Listen:input_type -> llmcp.ListenRequest
+	12, // 14: llmcp.Hub.Unlisten:input_type -> llmcp.TopicRequest
+	14, // 15: llmcp.Hub.Publish:input_type -> llmcp.PublishRequest
+	19, // 16: llmcp.Hub.Read:input_type -> llmcp.ReadRequest
+	10, // 17: llmcp.Hub.Watch:input_type -> llmcp.WatchRequest
+	2,  // 18: llmcp.Hub.CreateGroup:input_type -> llmcp.GroupRequest
+	3,  // 19: llmcp.Hub.AddMember:input_type -> llmcp.MemberRequest
+	3,  // 20: llmcp.Hub.RemoveMember:input_type -> llmcp.MemberRequest
+	12, // 21: llmcp.Hub.RemoveGroup:input_type -> llmcp.TopicRequest
+	11, // 22: llmcp.Hub.Groups:input_type -> llmcp.SessionRequest
+	12, // 23: llmcp.Hub.Archive:input_type -> llmcp.TopicRequest
+	12, // 24: llmcp.Hub.Restore:input_type -> llmcp.TopicRequest
+	4,  // 25: llmcp.Hub.Typing:input_type -> llmcp.TypingRequest
+	0,  // 26: llmcp.Hub.Declare:input_type -> llmcp.KindRequest
+	12, // 27: llmcp.Hub.RemoveTopic:input_type -> llmcp.TopicRequest
+	17, // 28: llmcp.Hub.Save:input_type -> llmcp.FileRequest
+	20, // 29: llmcp.Hub.Join:output_type -> llmcp.Done
+	20, // 30: llmcp.Hub.Leave:output_type -> llmcp.Done
+	22, // 31: llmcp.Hub.Sessions:output_type -> llmcp.SessionList
+	20, // 32: llmcp.Hub.Listen:output_type -> llmcp.Done
+	20, // 33: llmcp.Hub.Unlisten:output_type -> llmcp.Done
+	23, // 34: llmcp.Hub.Publish:output_type -> llmcp.Message
+	24, // 35: llmcp.Hub.Read:output_type -> llmcp.MessageList
+	9,  // 36: llmcp.Hub.Watch:output_type -> llmcp.Event
+	20, // 37: llmcp.Hub.CreateGroup:output_type -> llmcp.Done
+	20, // 38: llmcp.Hub.AddMember:output_type -> llmcp.Done
+	20, // 39: llmcp.Hub.RemoveMember:output_type -> llmcp.Done
+	20, // 40: llmcp.Hub.RemoveGroup:output_type -> llmcp.Done
+	6,  // 41: llmcp.Hub.Groups:output_type -> llmcp.GroupList
+	20, // 42: llmcp.Hub.Archive:output_type -> llmcp.Done
+	20, // 43: llmcp.Hub.Restore:output_type -> llmcp.Done
+	20, // 44: llmcp.Hub.Typing:output_type -> llmcp.Done
+	20, // 45: llmcp.Hub.Declare:output_type -> llmcp.Done
+	20, // 46: llmcp.Hub.RemoveTopic:output_type -> llmcp.Done
+	18, // 47: llmcp.Hub.Save:output_type -> llmcp.FileContent
+	29, // [29:48] is the sub-list for method output_type
+	10, // [10:29] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_hub_proto_init() }
@@ -1430,7 +1691,7 @@ func file_hub_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hub_proto_rawDesc), len(file_hub_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

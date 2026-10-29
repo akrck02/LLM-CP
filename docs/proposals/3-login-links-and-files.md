@@ -1,6 +1,7 @@
 # 3. The app remembers you, opens links, and carries files
 
-> Status: proposed · Author's approval: proposal ☐ plan ☐
+> Status: proposed · Author's approval: proposal ☐ plan ☐ · Its files in the hub and the command line
+> (R3, R4, R6) are now [proposal 8](8-files-through-the-hub.md), approved and built; R5 is still here.
 
 ## Why
 

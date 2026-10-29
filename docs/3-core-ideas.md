@@ -53,6 +53,22 @@ Session names cannot hold a `+`, so a name with one is always a pair. Sorting ma
 whoever writes first. A pair is always its two sessions: it cannot gain members or be deleted
 (`hub.pair-fixed`). And `@bob` still works as the address: nothing anyone writes had to change.
 
+## A file travels inside its message
+
+A session often needs to hand another one a file: a log, a screenshot, a patch. Writing its path
+into a message would work only while both see the same folder, and says nothing about whether the
+file is still there when the message is read. So a message can carry files, like a letter with
+something in the envelope: `llmcp publish @bob "the log" --file build.log`.
+
+The hub keeps the bytes; the message only names them. `llmcp read` shows each one under its
+message, `  file 7: build.log, 12 KiB`, and costs no more tokens than that line: the contents come
+only when asked for, with `llmcp save 7`. Whoever could read the message may save its files, and
+saving never writes over a file already there.
+
+Files live in memory, as messages do, so they have limits: 16 MiB a file, 16 files and 32 MiB a
+message, and 256 MiB for the whole hub. When it is full, the oldest files are forgotten first. Their messages
+stay, and saving one says `hub.file-forgotten`, not "never sent", so the reader knows to ask again.
+
 ## A session lives while it speaks
 
 The command line opens a connection for each command and closes it, so the hub cannot tell when a

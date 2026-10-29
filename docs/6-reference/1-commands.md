@@ -18,6 +18,8 @@ Every command of `llmcp`, its options and its errors. Options can go anywhere on
 | `--keep <file>` | `~/.local/share/llmcp/kept.json` | `hub` only: where the declared topics and the groups are kept across restarts; `""` keeps nothing |
 | `--title <title>` | none | `metric` only: the name as people read it, like `Tests passed`; charts show it with the labels' values (`Tests passed · api`) |
 | `--label <key=value>` | none | `metric` only: what the point is about; give it once per label |
+| `--file <path>` | none | `publish` only: send that file with the message; give it once per file |
+| `--to <folder>` | `.` | `save` only: the folder the file is saved to |
 | `--client <id>` | none | find your session by the client you joined from, for hooks (see below) |
 
 ## Commands
@@ -31,7 +33,8 @@ Every command of `llmcp`, its options and its errors. Options can go anywhere on
 | `listen <topic>` | `listening to api` | `llmcp listen api --past` |
 | `unlisten <topic>` | `not listening to api` | `llmcp unlisten api` |
 | `publish <topic> <text…>` | `#3 published to api`; to `@bob`, `#3 published to alice+bob` | `llmcp publish @bob "can you check it?"` |
-| `read` | one line per message, `#3 api alice: text`, or `no messages` | `llmcp read --wait 60` |
+| `read` | one line per message, `#3 api alice: text`, and under it one per file it carries, `  file 7: build.log, 12 KiB`; or `no messages` | `llmcp read --wait 60` |
+| `save <number>` | `saved ./build.log` | `llmcp save 7 --to /tmp` |
 | `group create <name>` | `group api created; its members listen to it` | `llmcp group create api --theme "the tasks API" --members alice,bob` |
 | `group add <name> <member>` | `carol is in api` | `llmcp group add api carol` |
 | `group remove <name> <member>` | `bob left api` | `llmcp group remove api bob` |
@@ -103,6 +106,9 @@ hub.session-not-found: nobody (no session has that name; join first)
 | `llmcp.unknown-command` | there is no such command |
 | `llmcp.bad-option` | an option is unknown or has a wrong value |
 | `llmcp.stdin-not-read` | the message's text could not be read from stdin |
+| `llmcp.file-not-read` | a file given with `--file` could not be read |
+| `llmcp.file-exists` | a file of that name is already in the folder; save it elsewhere with `--to` |
+| `llmcp.file-not-written` | the file could not be written to the folder |
 | `llmcp.unknown-client` | no session joined from that client id; join first |
 | `llmcp.client-not-remembered` | `join` could not write the name down for its client |
 | `hub.kind-taken` | the topic has another kind; remove it to make it again |
@@ -110,3 +116,8 @@ hub.session-not-found: nobody (no session has that name; join first)
 | `hub.not-a-point` | a metrics topic takes only points: a name and a finite number |
 | `hub.keep-unreadable` | the hub does not start: the `--keep` file is not JSON or cannot be read; fix or move it |
 | `hub.keep-unwritable` | the change was made, but not saved to the `--keep` file; check its folder |
+| `hub.file-too-big` | a file is at most 16 MiB; a message carries at most 16 files, 32 MiB together |
+| `hub.file-name-invalid` | a file's name is empty, `.` or `..`, is over 255 bytes, or has a folder, a control character or bytes that are not text in it |
+| `hub.file-not-found` | no file was ever sent with that number |
+| `hub.file-forgotten` | the file was sent, but the hub forgot it: to make room, or its topic or inbox is gone |
+| `hub.no-files-on-metrics` | a metrics topic takes points, not files |
