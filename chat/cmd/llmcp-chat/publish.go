@@ -13,8 +13,9 @@ import (
 	"github.com/akrck02/LLM-CP/server"
 )
 
-// maximumMessageBytes keeps one message from the page to a reasonable size.
-const maximumMessageBytes = 16 << 10
+// maximumMessageBytes keeps one message from the page to a reasonable size: room for a request of
+// several pages (about twenty), which llm-center relays as the author wrote it.
+const maximumMessageBytes = 64 << 10
 
 // maximumPublishedBytes is the most a message with its files may weigh as it comes from the page:
 // the files the hub takes, a third more for their base64, and the message's own room.
@@ -53,7 +54,7 @@ func (sender publisher) servePublish(response http.ResponseWriter, request *http
 		return
 	}
 	if len(message.Text) > maximumMessageBytes {
-		http.Error(response, "a message's text is at most 16 KiB; send longer text as a file", http.StatusRequestEntityTooLarge)
+		http.Error(response, "a message's text is at most 64 KiB; send longer text as a file", http.StatusRequestEntityTooLarge)
 		return
 	}
 	if err := sender.publish(request.Context(), message); err != nil {

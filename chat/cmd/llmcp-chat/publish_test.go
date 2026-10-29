@@ -110,16 +110,24 @@ func TestAFileWrittenInThePageReachesTheHub(test *testing.T) {
 	}
 }
 
-// The room made for files is not room for text: a long text is still refused.
+// A request of several pages, which llm-center relays, fits; a longer text is refused, even with
+// the room made for files.
 func TestAMessagesTextStaysShort(test *testing.T) {
 	sender, _ := startHub(test)
-	body, err := json.Marshal(written{As: "alice", Topic: "@bob", Text: strings.Repeat("a", maximumMessageBytes+1)})
-	if err != nil {
-		test.Fatal(err)
+	publish := func(text string) int {
+		body, err := json.Marshal(written{As: "alice", Topic: "@bob", Text: text})
+		if err != nil {
+			test.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		sender.servePublish(response, httptest.NewRequest(http.MethodPost, "/publish", bytes.NewReader(body)))
+		return response.Code
 	}
-	response := httptest.NewRecorder()
-	sender.servePublish(response, httptest.NewRequest(http.MethodPost, "/publish", bytes.NewReader(body)))
-	if response.Code != http.StatusRequestEntityTooLarge {
-		test.Fatalf("a long text answered %d", response.Code)
+	const severalPages = 64 << 10
+	if code := publish(strings.Repeat("a", severalPages)); code != http.StatusNoContent {
+		test.Fatalf("a text of 64 KiB answered %d", code)
+	}
+	if code := publish(strings.Repeat("a", severalPages+1)); code != http.StatusRequestEntityTooLarge {
+		test.Fatalf("a longer text answered %d", code)
 	}
 }
