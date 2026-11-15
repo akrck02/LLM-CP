@@ -56,8 +56,21 @@ whoever writes first. A pair is always its two sessions: it cannot gain members 
 ## A session lives while it speaks
 
 The command line opens a connection for each command and closes it, so the hub cannot tell when a
-session ends. Instead, every command says "still here". A session silent for 30 minutes is dropped,
-and its name is free again. `llmcp leave` frees it at once.
+session ends. Instead, every command says "still here", and a read that waits for messages says it
+for as long as it waits. A session silent for 30 minutes is dropped, and its name is free again.
+`llmcp leave` frees it at once.
+
+Sessions do stop without leaving: a laptop sleeps, a program restarts. So the hub is forgiving
+when they come back:
+
+- **A dropped session is set aside, not forgotten,** for a day. Joining again with its name gives
+  back its inbox and its place in every topic and group, so it reads what was said while it was
+  away. `llmcp leave` empties an inbox at once; a day away empties it too.
+- **A name whose session seems gone can be joined again.** A session that neither waits for
+  messages nor has said anything for two minutes most likely ended; joining its name takes that
+  same session up, instead of failing with `hub.name-taken` for half an hour. A session that keeps
+  a wait running never seems gone. One busy for more than two minutes without a wait does, and
+  whoever joins its name then shares its inbox with it: keep a wait running.
 
 ## Declared topics and groups last
 

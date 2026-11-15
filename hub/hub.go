@@ -37,10 +37,21 @@ type Session struct {
 	Topics []string
 }
 
+// How long a name stays with a session that has gone quiet. A session that waits for messages is
+// there; one neither waiting nor heard of for nameHeldFor is most likely gone (its program ended
+// or restarted), so its name may be joined again, which takes up the same session. A session
+// dropped for silence is kept aside for awayKept, so joining again gives back its inbox and its
+// place in every topic and group.
+const (
+	nameHeldFor = 2 * time.Minute
+	awayKept    = 24 * time.Hour
+)
+
 // Hub is the meeting point of the sessions. Its methods are safe to call at the same time.
 type Hub struct {
 	mutex        sync.Mutex
 	sessions     map[string]*session
+	away         map[string]*session // dropped for silence, kept for awayKept in case they come back
 	topics       map[string][]Message
 	published    uint64
 	silenceLimit time.Duration
@@ -57,6 +68,7 @@ type session struct {
 	lastSeen time.Time
 	cursors  map[string]int // topic name → index of the first message not read yet
 	arrived  chan struct{}  // signalled when a message reaches one of its topics
+	waiting  int            // how many of its reads wait for a message right now
 
 	typingUntil time.Time // it shows as typing until then; zero when it is not
 }
@@ -66,6 +78,7 @@ type session struct {
 func New(silenceLimit time.Duration, now func() time.Time) *Hub {
 	return &Hub{
 		sessions:     map[string]*session{},
+		away:         map[string]*session{},
 		topics:       map[string][]Message{},
 		groups:       map[string]*Group{},
 		archived:     map[string]bool{},
@@ -76,8 +89,10 @@ func New(silenceLimit time.Duration, now func() time.Time) *Hub {
 }
 
 // Join adds a session with a name, listening to its own topic and to the groups it is in.
-// Messages sent to its topic while no session had the name are waiting for it; those of an
-// earlier session of that name are gone.
+// Messages sent to its topic while no session had the name are waiting for it; those of a session
+// that left are gone. Joining the name of a session that seems gone (see nameHeldFor), or that
+// was dropped for silence, takes that session up again: its inbox, and its place in every topic
+// and group, so it reads what it missed.
 func (hub *Hub) Join(name string) error {
 	if !validName(name) {
 		return failure.Wrap(InvalidName, name, nil)
@@ -85,18 +100,59 @@ func (hub *Hub) Join(name string) error {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 	hub.dropSilentSessions()
-	if _, taken := hub.sessions[name]; taken {
+	joined, taken := hub.sessions[name]
+	if taken && !hub.seemsGone(joined) {
 		return failure.Wrap(NameTaken, name, nil)
 	}
-	joined := &session{
-		lastSeen: hub.now(),
-		cursors:  map[string]int{OwnTopic(name): 0},
-		arrived:  make(chan struct{}, 1),
+	if !taken {
+		joined = hub.comeBack(name)
 	}
+	// a session coming back hears the groups made while it was away from when it left
+	since := joined.lastSeen
+	joined.lastSeen = hub.now()
 	hub.sessions[name] = joined
-	hub.listenToGroups(name, joined)
+	hub.listenToGroups(name, joined, since)
 	hub.stateChanged()
 	return nil
+}
+
+// allSessions are the sessions joined and those away: whatever changes their places in topics
+// changes both, or one that comes back would read past the end of a topic. The caller holds the
+// mutex.
+func (hub *Hub) allSessions() []*session {
+	all := make([]*session, 0, len(hub.sessions)+len(hub.away))
+	for _, joined := range hub.sessions {
+		all = append(all, joined)
+	}
+	for _, gone := range hub.away {
+		all = append(all, gone)
+	}
+	return all
+}
+
+// known finds a session by its name, joined or away. The caller holds the mutex.
+func (hub *Hub) known(name string) (*session, bool) {
+	if joined, found := hub.sessions[name]; found {
+		return joined, true
+	}
+	gone, found := hub.away[name]
+	return gone, found
+}
+
+// seemsGone tells whether a joined session is most likely gone: neither waiting for a message nor
+// heard of for nameHeldFor. The caller holds the mutex.
+func (hub *Hub) seemsGone(joined *session) bool {
+	return joined.waiting == 0 && hub.now().Sub(joined.lastSeen) > nameHeldFor
+}
+
+// comeBack is the session a name was dropped for silence with, taken out of the away ones, or a
+// new one when there is none. The caller holds the mutex.
+func (hub *Hub) comeBack(name string) *session {
+	if back, found := hub.away[name]; found {
+		delete(hub.away, name)
+		return back
+	}
+	return &session{lastSeen: hub.now(), cursors: map[string]int{OwnTopic(name): 0}, arrived: make(chan struct{}, 1)}
 }
 
 // Leave removes a session; its name is free again.
@@ -115,6 +171,7 @@ func (hub *Hub) Leave(name string) error {
 // empty inbox. The caller holds the mutex.
 func (hub *Hub) forget(name string) {
 	delete(hub.sessions, name)
+	delete(hub.away, name)
 	delete(hub.topics, OwnTopic(name))
 }
 
@@ -243,15 +300,22 @@ func (hub *Hub) touch(name string) (*session, error) {
 	return joined, nil
 }
 
-// dropSilentSessions removes the sessions not heard of for longer than the silence limit, so a
-// session that ended without leaving frees its name. The caller holds the mutex.
+// dropSilentSessions sets aside the sessions not heard of for longer than the silence limit, so a
+// session that ended without leaving frees its name; one waiting for a message is not silent. The
+// sessions set aside longer than awayKept are forgotten. The caller holds the mutex.
 func (hub *Hub) dropSilentSessions() {
 	now := hub.now()
 	dropped := false
 	for name, joined := range hub.sessions {
-		if now.Sub(joined.lastSeen) > hub.silenceLimit {
-			hub.forget(name)
+		if joined.waiting == 0 && now.Sub(joined.lastSeen) > hub.silenceLimit {
+			delete(hub.sessions, name)
+			hub.away[name] = joined
 			dropped = true
+		}
+	}
+	for name, gone := range hub.away {
+		if now.Sub(gone.lastSeen) > awayKept {
+			hub.forget(name)
 		}
 	}
 	if dropped {

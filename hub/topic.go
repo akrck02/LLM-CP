@@ -54,8 +54,8 @@ func (hub *Hub) RemoveTopic(by, topic string) error {
 	delete(hub.topics, topic)
 	delete(hub.kinds, topic)
 	delete(hub.archived, topic)
-	for _, joined := range hub.sessions {
-		delete(joined.cursors, topic)
+	for _, each := range hub.allSessions() {
+		delete(each.cursors, topic)
 	}
 	hub.stateChanged()
 	return hub.keep()
@@ -108,9 +108,9 @@ func (hub *Hub) dropOlderThan(topic string, oldest int64) {
 		return
 	}
 	hub.topics[topic] = slices.Clone(messages[gone:])
-	for _, joined := range hub.sessions {
-		if cursor, listening := joined.cursors[topic]; listening {
-			joined.cursors[topic] = max(cursor-gone, 0)
+	for _, each := range hub.allSessions() {
+		if cursor, listening := each.cursors[topic]; listening {
+			each.cursors[topic] = max(cursor-gone, 0)
 		}
 	}
 }
