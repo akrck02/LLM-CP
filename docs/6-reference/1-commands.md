@@ -89,7 +89,7 @@ hub.session-not-found: nobody (no session has that name; join first)
 | Code | Means |
 |---|---|
 | `hub.session-not-found` | no session has that name, or it was dropped after 30 silent minutes |
-| `hub.name-taken` | another session already has that name |
+| `hub.name-taken` | another session already has that name, and is there: it waits for messages, or spoke in the last two minutes |
 | `hub.invalid-name` | the name has a character outside those allowed, or is too long |
 | `hub.topic-reserved` | a topic starting with `@` belongs to the session of that name |
 | `hub.not-listening` | the session does not listen to that topic (or it is its own) |

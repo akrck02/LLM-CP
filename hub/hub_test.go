@@ -4,9 +4,18 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
+
+// isWaiting tells whether a session has a read waiting for a message.
+func (hub *Hub) isWaiting(name string) bool {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+	joined, found := hub.sessions[name]
+	return found && joined.waiting > 0
+}
 
 // clock is a time that tests move by hand.
 type clock struct{ current time.Time }
@@ -83,6 +92,128 @@ func TestASilentSessionIsDroppedAndFreesItsName(test *testing.T) {
 	}
 	if _, err := hub.Sessions("bob"); err != nil {
 		test.Fatalf("bob spoke in time and should stay: %v", err)
+	}
+}
+
+// A session whose program stopped for a while (a laptop asleep, a long task without a wait)
+// comes back as it was: its groups, and what was said in them and to it while it was away, in a
+// pair made while it was away too.
+func TestASessionDroppedForSilenceFindsWhatItMissedWhenItJoinsAgain(test *testing.T) {
+	hub, moving := newHub(test, "alice", "bob")
+	mustListen(test, hub, "bob", "api", OnlyNew)
+	if err := hub.CreateGroup("alice", "release", "what goes into 0.2.0", []string{"alice", "bob"}); err != nil {
+		test.Fatal(err)
+	}
+	moving.current = moving.current.Add(silenceLimit / 2)
+	if _, err := hub.Sessions("alice"); err != nil { // alice speaks; bob stays silent
+		test.Fatal(err)
+	}
+	moving.current = moving.current.Add(silenceLimit/2 + time.Second)
+	mustPublish(test, hub, "alice", "release", "in the group")
+	mustPublish(test, hub, "alice", "api", "on a topic")
+	mustPublish(test, hub, "alice", OwnTopic("bob"), "in the inbox")
+	if err := hub.Join("bob"); err != nil {
+		test.Fatal(err)
+	}
+	if got := strings.Join(texts(test, hub, "bob"), ", "); got != "in the group, on a topic, in the inbox" {
+		test.Errorf("bob read %q", got)
+	}
+}
+
+// A session whose program restarted joins with its own name again: the name of a session that
+// neither waits nor has been heard of for a while is no longer held, and joining it takes up the
+// same session, with its inbox.
+func TestANameHeldByASessionThatIsGoneCanBeTakenAgain(test *testing.T) {
+	hub, moving := newHub(test, "alice", "bob")
+	mustPublish(test, hub, "bob", OwnTopic("alice"), "while you restart")
+	moving.current = moving.current.Add(nameHeldFor + time.Second)
+	if err := hub.Join("alice"); err != nil {
+		test.Fatalf("alice could not take her name back: %v", err)
+	}
+	if got := texts(test, hub, "alice"); len(got) != 1 {
+		test.Errorf("alice came back to %v", got)
+	}
+}
+
+// A session that keeps a wait running is there, however long ago it last spoke: nobody takes its
+// name while it waits, nor in the moment after its wait ends.
+func TestASessionThatWaitsKeepsItsName(test *testing.T) {
+	hub, moving := newHub(test, "bob")
+	waiting, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = hub.Read(waiting, "bob", time.Hour) // the test only needs bob waiting
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for !hub.isWaiting("bob") {
+		if time.Now().After(deadline) {
+			test.Fatal("bob never started waiting")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	moving.current = moving.current.Add(nameHeldFor + time.Second)
+	if err := hub.Join("bob"); !errors.Is(err, NameTaken) {
+		test.Errorf("a session that waits lost its name: %v", err)
+	}
+	stop()
+	<-done
+	if err := hub.Join("bob"); !errors.Is(err, NameTaken) {
+		test.Errorf("a session whose wait just ended lost its name: %v", err)
+	}
+}
+
+// A session away for longer than a day is forgotten: whoever joins its name starts afresh.
+func TestASessionAwayForMoreThanADayComesBackToAnEmptyInbox(test *testing.T) {
+	hub, moving := newHub(test, "alice", "bob")
+	mustPublish(test, hub, "alice", OwnTopic("bob"), "old news")
+	for range awayKept / (silenceLimit / 2) { // alice keeps speaking; bob stays silent
+		moving.current = moving.current.Add(silenceLimit / 2)
+		if _, err := hub.Sessions("alice"); err != nil {
+			test.Fatal(err)
+		}
+	}
+	moving.current = moving.current.Add(silenceLimit)
+	if err := hub.Join("bob"); err != nil {
+		test.Fatal(err)
+	}
+	if got := texts(test, hub, "bob"); len(got) != 0 {
+		test.Errorf("bob came back after a day to %v", got)
+	}
+}
+
+// What changes while a session is away changes for it too: a topic removed is not read past its
+// end, and a group it was taken out of is not heard again.
+func TestWhatChangesWhileASessionIsAwayHoldsWhenItComesBack(test *testing.T) {
+	hub, moving := newHub(test, "alice", "bob")
+	mustListen(test, hub, "bob", "api", OnlyNew)
+	if err := hub.CreateGroup("alice", "release", "what goes into 0.2.0", []string{"alice", "bob"}); err != nil {
+		test.Fatal(err)
+	}
+	for _, text := range []string{"one", "two", "three"} {
+		mustPublish(test, hub, "alice", "api", text)
+	}
+	if got := texts(test, hub, "bob"); len(got) != 3 {
+		test.Fatalf("bob read %v", got)
+	}
+	moving.current = moving.current.Add(silenceLimit / 2)
+	if _, err := hub.Sessions("alice"); err != nil {
+		test.Fatal(err)
+	}
+	moving.current = moving.current.Add(silenceLimit/2 + time.Second)
+	if err := hub.RemoveTopic("alice", "api"); err != nil {
+		test.Fatal(err)
+	}
+	if err := hub.RemoveMember("alice", "release", "bob"); err != nil {
+		test.Fatal(err)
+	}
+	mustPublish(test, hub, "alice", "api", "a new api")
+	mustPublish(test, hub, "alice", "release", "only for members")
+	if err := hub.Join("bob"); err != nil {
+		test.Fatal(err)
+	}
+	if got := texts(test, hub, "bob"); len(got) != 0 {
+		test.Errorf("bob read %v", got)
 	}
 }
 
