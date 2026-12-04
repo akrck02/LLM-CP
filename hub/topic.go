@@ -44,7 +44,8 @@ func (hub *Hub) Declare(by, topic string, kind Kind) error {
 	return hub.keep()
 }
 
-// RemoveTopic deletes a topic: its messages, its kind and every session's place in it.
+// RemoveTopic deletes a topic: its messages and their files, its kind and every session's place
+// in it.
 func (hub *Hub) RemoveTopic(by, topic string) error {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
@@ -52,10 +53,11 @@ func (hub *Hub) RemoveTopic(by, topic string) error {
 		return err
 	}
 	delete(hub.topics, topic)
+	hub.forgetFilesOf(topic)
 	delete(hub.kinds, topic)
 	delete(hub.archived, topic)
-	for _, joined := range hub.sessions {
-		delete(joined.cursors, topic)
+	for _, each := range hub.allSessions() {
+		delete(each.cursors, topic)
 	}
 	hub.stateChanged()
 	return hub.keep()
@@ -108,9 +110,9 @@ func (hub *Hub) dropOlderThan(topic string, oldest int64) {
 		return
 	}
 	hub.topics[topic] = slices.Clone(messages[gone:])
-	for _, joined := range hub.sessions {
-		if cursor, listening := joined.cursors[topic]; listening {
-			joined.cursors[topic] = max(cursor-gone, 0)
+	for _, each := range hub.allSessions() {
+		if cursor, listening := each.cursors[topic]; listening {
+			each.cursors[topic] = max(cursor-gone, 0)
 		}
 	}
 }

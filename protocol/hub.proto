@@ -46,6 +46,8 @@ service Hub {
   rpc Declare(KindRequest) returns (Done);
   // RemoveTopic deletes a topic: its messages, its kind and every place in it.
   rpc RemoveTopic(TopicRequest) returns (Done);
+  // Save gives a file a message carried, to a session that sent it or listens to its topic.
+  rpc Save(FileRequest) returns (FileContent);
 }
 
 message KindRequest {
@@ -139,6 +141,32 @@ message PublishRequest {
   string session = 1;
   string topic = 2;
   string text = 3;
+  // attachments are files published with the message.
+  repeated Attachment attachments = 4;
+}
+
+// Attachment is a file going out with a message.
+message Attachment {
+  string name = 1;
+  bytes content = 2;
+}
+
+// File is what a message says of a file it carries: the number to save it by, its name and its
+// size in bytes.
+message File {
+  uint64 number = 1;
+  string name = 2;
+  uint64 size = 3;
+}
+
+message FileRequest {
+  string session = 1;
+  uint64 number = 2;
+}
+
+message FileContent {
+  string name = 1;
+  bytes content = 2;
 }
 
 message ReadRequest {
@@ -165,6 +193,7 @@ message Message {
   string text = 4;
   // published is in Unix seconds.
   int64 published = 5;
+  repeated File files = 6;
 }
 
 message MessageList {

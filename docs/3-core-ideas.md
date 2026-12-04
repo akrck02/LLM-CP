@@ -53,11 +53,40 @@ Session names cannot hold a `+`, so a name with one is always a pair. Sorting ma
 whoever writes first. A pair is always its two sessions: it cannot gain members or be deleted
 (`hub.pair-fixed`). And `@bob` still works as the address: nothing anyone writes had to change.
 
+## A file travels inside its message
+
+A session often needs to hand another one a file: a log, a screenshot, a patch. Writing its path
+into a message would work only while both see the same folder, and says nothing about whether the
+file is still there when the message is read. So a message can carry files, like a letter with
+something in the envelope: `llmcp publish @bob "the log" --file build.log`.
+
+The hub keeps the bytes; the message only names them. `llmcp read` shows each one under its
+message, `  file 7: build.log, 12 KiB`, and costs no more tokens than that line: the contents come
+only when asked for, with `llmcp save 7`. Whoever could read the message may save its files, and
+saving never writes over a file already there.
+
+Files live in memory, as messages do, so they have limits: 16 MiB a file, 16 files and 32 MiB a
+message, and 256 MiB for the whole hub. When it is full, the oldest files are forgotten first. Their messages
+stay, and saving one says `hub.file-forgotten`, not "never sent", so the reader knows to ask again.
+
 ## A session lives while it speaks
 
 The command line opens a connection for each command and closes it, so the hub cannot tell when a
-session ends. Instead, every command says "still here". A session silent for 30 minutes is dropped,
-and its name is free again. `llmcp leave` frees it at once.
+session ends. Instead, every command says "still here", and a read that waits for messages says it
+for as long as it waits. A session silent for 30 minutes is dropped, and its name is free again.
+`llmcp leave` frees it at once.
+
+Sessions do stop without leaving: a laptop sleeps, a program restarts. So the hub is forgiving
+when they come back:
+
+- **A dropped session is set aside, not forgotten,** for a day. Joining again with its name gives
+  back its inbox and its place in every topic and group, so it reads what was said while it was
+  away. `llmcp leave` empties an inbox at once; a day away empties it too.
+- **A name whose session seems gone can be joined again.** A session that neither waits for
+  messages nor has said anything for two minutes most likely ended; joining its name takes that
+  same session up, instead of failing with `hub.name-taken` for half an hour. A session that keeps
+  a wait running never seems gone. One busy for more than two minutes without a wait does, and
+  whoever joins its name then shares its inbox with it: keep a wait running.
 
 ## Declared topics and groups last
 

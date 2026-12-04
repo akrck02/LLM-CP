@@ -1,9 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,5 +74,60 @@ func TestMembersCanBeAddedToAGroupAndTakenOut(test *testing.T) {
 	})
 	if err != nil {
 		test.Fatal(err)
+	}
+}
+
+// The person sends files from the page: a log, a screenshot. They must reach the session whole,
+// even when they weigh far more than a message's text may.
+func TestAFileWrittenInThePageReachesTheHub(test *testing.T) {
+	sender, request := startHub(test)
+	readBob := func() *protocol.MessageList {
+		var read *protocol.MessageList
+		err := sender.withClient(request, "bob", func(client protocol.HubClient) error {
+			var err error
+			read, err = client.Read(request, &protocol.ReadRequest{Session: "bob"})
+			return err
+		})
+		if err != nil {
+			test.Fatal(err)
+		}
+		return read
+	}
+	readBob() // bob joins before the message, to receive it
+	screenshot := bytes.Repeat([]byte{7}, 1<<20)
+	body, err := json.Marshal(written{As: "alice", Topic: "@bob", Text: "the bug", Files: []writtenFile{{Name: "bug.png", Content: screenshot}}})
+	if err != nil {
+		test.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	sender.servePublish(response, httptest.NewRequest(http.MethodPost, "/publish", bytes.NewReader(body)))
+	if response.Code != http.StatusNoContent {
+		test.Fatalf("publishing answered %d: %s", response.Code, response.Body)
+	}
+	messages := readBob().GetMessages()
+	if len(messages) != 1 || len(messages[0].Files) != 1 || messages[0].Files[0].Name != "bug.png" || messages[0].Files[0].Size != uint64(len(screenshot)) {
+		test.Fatalf("bob read %v; want the message with bug.png", messages)
+	}
+}
+
+// A request of several pages, which llm-center relays, fits; a longer text is refused, even with
+// the room made for files.
+func TestAMessagesTextStaysShort(test *testing.T) {
+	sender, _ := startHub(test)
+	publish := func(text string) int {
+		body, err := json.Marshal(written{As: "alice", Topic: "@bob", Text: text})
+		if err != nil {
+			test.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		sender.servePublish(response, httptest.NewRequest(http.MethodPost, "/publish", bytes.NewReader(body)))
+		return response.Code
+	}
+	const severalPages = 64 << 10
+	if code := publish(strings.Repeat("a", severalPages)); code != http.StatusNoContent {
+		test.Fatalf("a text of 64 KiB answered %d", code)
+	}
+	if code := publish(strings.Repeat("a", severalPages+1)); code != http.StatusRequestEntityTooLarge {
+		test.Fatalf("a longer text answered %d", code)
 	}
 }

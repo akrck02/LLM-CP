@@ -84,3 +84,59 @@ func TestAnErrorArrivesWithItsCode(test *testing.T) {
 		test.Fatalf("the message %q does not start with its code, for a person", message)
 	}
 }
+
+func TestAFileTravelsBetweenTwoSessionsOverTheSocket(test *testing.T) {
+	_, client := startHub(test)
+	request := context.Background()
+	for _, name := range []string{"alice", "bob"} {
+		if _, err := client.Join(request, &protocol.SessionRequest{Session: name}); err != nil {
+			test.Fatal(err)
+		}
+	}
+	large := make([]byte, hub.MaximumFileBytes) // far over gRPC's usual 4 MiB
+	large[len(large)-1] = 7
+	attachments := []*protocol.Attachment{{Name: "large.bin", Content: large}}
+	if _, err := client.Publish(request, &protocol.PublishRequest{Session: "alice", Topic: "@bob", Text: "a big one", Attachments: attachments}); err != nil {
+		test.Fatal(err)
+	}
+	read, err := client.Read(request, &protocol.ReadRequest{Session: "bob"})
+	if err != nil || len(read.Messages) != 1 || len(read.Messages[0].Files) != 1 {
+		test.Fatalf("got %v, %v; want one message with one file", read, err)
+	}
+	sent := read.Messages[0].Files[0]
+	saved, err := client.Save(request, &protocol.FileRequest{Session: "bob", Number: sent.Number}, grpc.MaxCallRecvMsgSize(LargestMessage))
+	if err != nil || saved.Name != "large.bin" || len(saved.Content) != len(large) || saved.Content[len(large)-1] != 7 {
+		test.Fatalf("saved %q of %d bytes, %v; want large.bin as sent", saved.GetName(), len(saved.GetContent()), err)
+	}
+}
+
+func TestWatchingShowsAMessagesFiles(test *testing.T) {
+	_, client := startHub(test)
+	request, stop := context.WithCancel(context.Background())
+	defer stop()
+	if _, err := client.Join(request, &protocol.SessionRequest{Session: "alice"}); err != nil {
+		test.Fatal(err)
+	}
+	attachments := []*protocol.Attachment{{Name: "notes.txt", Content: []byte("twelve bytes")}}
+	if _, err := client.Publish(request, &protocol.PublishRequest{Session: "alice", Topic: "api", Text: "notes", Attachments: attachments}); err != nil {
+		test.Fatal(err)
+	}
+	stream, err := client.Watch(request, &protocol.WatchRequest{Past: true})
+	if err != nil {
+		test.Fatal(err)
+	}
+	for {
+		event, err := stream.Recv()
+		if err != nil {
+			test.Fatal(err)
+		}
+		watched := event.GetMessage()
+		if watched == nil {
+			continue // a change of state, not a message
+		}
+		if len(watched.Files) != 1 || watched.Files[0].Name != "notes.txt" || watched.Files[0].Size != 12 {
+			test.Fatalf("watched %v; want notes.txt of 12 bytes", watched)
+		}
+		return
+	}
+}

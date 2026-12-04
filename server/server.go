@@ -42,9 +42,13 @@ func Listen(path string) (net.Listener, error) {
 	return listener, nil
 }
 
+// LargestMessage is the most a call or its answer may weigh, in bytes: a message's files and
+// room for the rest. Clients that save files take answers this large too.
+const LargestMessage = hub.MaximumMessageFileBytes + 1<<20
+
 // New makes a gRPC server that answers for a hub.
 func New(meetingPoint *hub.Hub) *grpc.Server {
-	server := grpc.NewServer()
+	server := grpc.NewServer(grpc.MaxRecvMsgSize(LargestMessage), grpc.MaxSendMsgSize(LargestMessage))
 	protocol.RegisterHubServer(server, &service{hub: meetingPoint})
 	return server
 }
@@ -88,7 +92,11 @@ func (served *service) Unlisten(_ context.Context, request *protocol.TopicReques
 }
 
 func (served *service) Publish(_ context.Context, request *protocol.PublishRequest) (*protocol.Message, error) {
-	message, err := served.hub.Publish(request.Session, request.Topic, request.Text)
+	attachments := make([]hub.Attachment, 0, len(request.Attachments))
+	for _, each := range request.Attachments {
+		attachments = append(attachments, hub.Attachment{Name: each.Name, Content: each.Content})
+	}
+	message, err := served.hub.Publish(request.Session, request.Topic, request.Text, attachments...)
 	if err != nil {
 		return nil, asStatus(err)
 	}
@@ -108,14 +116,27 @@ func (served *service) Read(request context.Context, asked *protocol.ReadRequest
 	return list, nil
 }
 
-// toProtocol is a hub message as it travels.
+func (served *service) Save(_ context.Context, request *protocol.FileRequest) (*protocol.FileContent, error) {
+	file, content, err := served.hub.File(request.Session, request.Number)
+	if err != nil {
+		return nil, asStatus(err)
+	}
+	return &protocol.FileContent{Name: file.Name, Content: content}, nil
+}
+
+// toProtocol is a hub message as it travels: its files by name and size, never their contents.
 func toProtocol(message hub.Message) *protocol.Message {
+	files := make([]*protocol.File, 0, len(message.Files))
+	for _, each := range message.Files {
+		files = append(files, &protocol.File{Number: each.Number, Name: each.Name, Size: uint64(each.Size)})
+	}
 	return &protocol.Message{
 		Number:    message.Number,
 		Topic:     message.Topic,
 		From:      message.From,
 		Text:      message.Text,
 		Published: message.Published.Unix(),
+		Files:     files,
 	}
 }
 

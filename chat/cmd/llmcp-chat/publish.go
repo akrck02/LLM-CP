@@ -13,14 +13,26 @@ import (
 	"github.com/akrck02/LLM-CP/server"
 )
 
-// maximumMessageBytes keeps one message from the page to a reasonable size.
-const maximumMessageBytes = 16 << 10
+// maximumMessageBytes keeps one message from the page to a reasonable size: room for a request of
+// several pages (about twenty), which llm-center relays as the author wrote it.
+const maximumMessageBytes = 64 << 10
 
-// written is a message the person writes in the page.
+// maximumPublishedBytes is the most a message with its files may weigh as it comes from the page:
+// the files the hub takes, a third more for their base64, and the message's own room.
+const maximumPublishedBytes = hub.MaximumMessageFileBytes*4/3 + maximumMessageBytes
+
+// written is a message the person writes in the page, with the files they send with it.
 type written struct {
-	As    string `json:"as"`
-	Topic string `json:"topic"`
-	Text  string `json:"text"`
+	As    string        `json:"as"`
+	Topic string        `json:"topic"`
+	Text  string        `json:"text"`
+	Files []writtenFile `json:"files,omitempty"`
+}
+
+// writtenFile is a file sent from the page: its name and contents, in base64 in the JSON.
+type writtenFile struct {
+	Name    string `json:"name"`
+	Content []byte `json:"content"`
 }
 
 // publisher sends what the person writes in the page to the hub, as a session of their name,
@@ -37,8 +49,12 @@ func (sender publisher) servePublish(response http.ResponseWriter, request *http
 		return
 	}
 	var message written
-	if err := json.NewDecoder(http.MaxBytesReader(response, request.Body, maximumMessageBytes)).Decode(&message); err != nil {
-		http.Error(response, "a message is {as, topic, text}", http.StatusBadRequest)
+	if err := json.NewDecoder(http.MaxBytesReader(response, request.Body, maximumPublishedBytes)).Decode(&message); err != nil {
+		http.Error(response, "a message is {as, topic, text, files: [{name, content}]}", http.StatusBadRequest)
+		return
+	}
+	if len(message.Text) > maximumMessageBytes {
+		http.Error(response, "a message's text is at most 64 KiB; send longer text as a file", http.StatusRequestEntityTooLarge)
 		return
 	}
 	if err := sender.publish(request.Context(), message); err != nil {
@@ -53,6 +69,9 @@ func (sender publisher) servePublish(response http.ResponseWriter, request *http
 func (sender publisher) publish(request context.Context, message written) error {
 	return sender.withClient(request, message.As, func(client protocol.HubClient) error {
 		asked := &protocol.PublishRequest{Session: message.As, Topic: message.Topic, Text: message.Text}
+		for _, file := range message.Files {
+			asked.Attachments = append(asked.Attachments, &protocol.Attachment{Name: file.Name, Content: file.Content})
+		}
 		_, err := client.Publish(request, asked)
 		if server.CodeName(err) != hub.NotAMember.Name() {
 			return err
@@ -68,7 +87,8 @@ func (sender publisher) publish(request context.Context, message written) error 
 
 // connectTo opens a connection to the hub's socket.
 func connectTo(socket string) (protocol.HubClient, *grpc.ClientConn, error) {
-	connection, err := grpc.NewClient("unix://"+socket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	connection, err := grpc.NewClient("unix://"+socket, grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(server.LargestMessage)))
 	if err != nil {
 		return nil, nil, err
 	}

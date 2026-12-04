@@ -3,6 +3,7 @@ package hub
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/akrck02/LLM-CP/internal/failure"
 )
@@ -72,8 +73,8 @@ func (hub *Hub) RemoveMember(by, group, member string) error {
 		return failure.Wrap(NotAMember, member, nil)
 	}
 	found.Members = slices.Delete(found.Members, index, index+1)
-	if joined, online := hub.sessions[member]; online {
-		delete(joined.cursors, group)
+	if removed, found := hub.known(member); found {
+		delete(removed.cursors, group)
 	}
 	hub.stateChanged()
 	return hub.keep()
@@ -173,14 +174,28 @@ func (hub *Hub) addMember(group *Group, member string) {
 	}
 }
 
-// listenToGroups makes a session that just joined listen to the groups it is a member of. The
-// caller holds the mutex.
-func (hub *Hub) listenToGroups(name string, joined *session) {
+// listenToGroups makes a session that just joined listen to the groups it is a member of, from
+// the messages published after a moment: now for a new session, when it was last heard of for
+// one coming back. The caller holds the mutex.
+func (hub *Hub) listenToGroups(name string, joined *session, since time.Time) {
 	for _, group := range hub.groups {
-		if slices.Contains(group.Members, name) {
-			hub.listenFromNow(joined, group.Name)
+		if !slices.Contains(group.Members, name) {
+			continue
+		}
+		if _, listening := joined.cursors[group.Name]; !listening {
+			held := hub.topics[group.Name]
+			joined.cursors[group.Name] = len(held) - countAfter(held, since)
 		}
 	}
+}
+
+// countAfter is how many of a topic's messages, oldest first, were published after a moment.
+func countAfter(held []Message, since time.Time) int {
+	count := 0
+	for index := len(held) - 1; index >= 0 && held[index].Published.After(since); index-- {
+		count++
+	}
+	return count
 }
 
 // listenFromNow makes a session listen to a topic from its next message, unless it already does.

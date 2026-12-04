@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/akrck02/LLM-CP/hub"
@@ -54,7 +55,8 @@ func (answer printer) published(message *protocol.Message) error {
 }
 
 // messages prints one line per message: its number, topic, sender and text, with the text's own
-// line breaks written as \n so a message never spills over several lines.
+// line breaks written as \n so a message never spills over several lines; under it, a line per
+// file it carries.
 func (answer printer) messages(messages []*protocol.Message) error {
 	if answer.json {
 		if messages == nil {
@@ -71,8 +73,30 @@ func (answer printer) messages(messages []*protocol.Message) error {
 		if _, err := fmt.Fprintf(answer.output, "#%d %s %s: %s\n", message.Number, message.Topic, message.From, text); err != nil {
 			return err
 		}
+		for _, file := range message.Files {
+			if _, err := fmt.Fprintf(answer.output, "  file %d: %s, %s\n", file.Number, file.Name, sizeOf(file.Size)); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
+}
+
+// Sizes in bytes: a kibibyte and a mebibyte, as the hub's limits count them.
+const (
+	kibibyte = 1 << 10
+	mebibyte = 1 << 20
+)
+
+// sizeOf is a size in bytes as a person reads it, rounded down: "512 B", "34 KiB", "3 MiB".
+func sizeOf(bytes uint64) string {
+	switch {
+	case bytes < kibibyte:
+		return strconv.FormatUint(bytes, 10) + " B"
+	case bytes < mebibyte:
+		return strconv.FormatUint(bytes/kibibyte, 10) + " KiB"
+	}
+	return strconv.FormatUint(bytes/mebibyte, 10) + " MiB"
 }
 
 // groups prints one line per group: its name, members and theme; then the pairs, on one line, so
