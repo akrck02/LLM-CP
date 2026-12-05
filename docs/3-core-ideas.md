@@ -47,7 +47,7 @@ So the hub keeps one conversation per pair, as a messaging app does. The first m
 to `@bob` makes a **pair**: a group of those two, named after both, sorted and joined by a `+`
 (`alice+bob`). From then on, every message between them lands there, whether written to `@bob`,
 to `@alice` or to `alice+bob`. Both read it there, and nobody else may write in it; others may
-read it, as the chat page does.
+read it, as llm-center's chat does.
 
 Session names cannot hold a `+`, so a name with one is always a pair. Sorting makes it the same
 whoever writes first. A pair is always its two sessions: it cannot gain members or be deleted

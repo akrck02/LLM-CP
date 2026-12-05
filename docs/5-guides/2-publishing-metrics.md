@@ -32,7 +32,7 @@ different labels is one series per set of labels: `build.seconds` for `repo=api`
 
 ## A name people can read
 
-`tests.passed` is for programs. Give the point a title and the chat and llm-center show it
+`tests.passed` is for programs. Give the point a title and llm-center shows it
 instead, followed by the labels' values:
 
 ```bash

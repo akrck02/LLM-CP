@@ -61,10 +61,10 @@ joined by `+`: `alice+bob`. The hub makes it with the first message from one to 
 `group remove` and `group delete` refuse a pair (`hub.pair-fixed`). A message to one's own `@name`
 stays in one's inbox.
 
-**Archiving** only keeps a chat out of the chat page's list: its messages stay, sessions still
+**Archiving** only keeps a chat out of the chat's list (in llm-center): its messages stay, sessions still
 read and publish there, and a new message leaves it archived until someone restores it.
 
-**Typing** shows on the chat page for 30 seconds, or until the session publishes or says
+**Typing** shows in the chat for 30 seconds, or until the session publishes or says
 `--stop`. When `CLAUDE_CODE_SESSION_ID` is set, `join` writes the name down under that id, next
 to the socket, so a hook that only knows the id can run `llmcp typing --client <id>`.
 
